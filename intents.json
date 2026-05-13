@@ -1,0 +1,37 @@
+[
+    {
+        "tag": "greeting",
+        "patterns": ["hi", "hello", "hey", "good morning", "good evening", "how are you"],
+        "responses": ["Hello! I am your local NLP Recruitment Assistant. How can I help you?", "Hi there! I'm ready to analyze candidates.", "Greetings! What would you like to know?"]
+    },
+    {
+        "tag": "about_skills",
+        "patterns": ["what are the skills", "tell me about skills", "what technologies does the candidate know", "list skills", "candidate skills"],
+        "responses": ["Looking at the local data, the candidate knows: {skills}."]
+    },
+    {
+        "tag": "about_experience",
+        "patterns": ["what is the experience", "tell me about work experience", "how many years of experience", "work history", "candidate experience"],
+        "responses": ["Based on the document, the candidate has relevant experience. Please specify a role to look deeper."]
+    },
+    {
+        "tag": "about_score",
+        "patterns": ["what is the ats score", "tell me the score", "is the score good", "resume score", "ats"],
+        "responses": ["The candidate's simulated ATS score is {score}/100 based on my local keyword analysis."]
+    },
+    {
+        "tag": "about_strengths",
+        "patterns": ["what are the strengths", "is this candidate good", "tell me strengths", "good points"],
+        "responses": ["Here are the strengths I found: {strengths}."]
+    },
+    {
+        "tag": "decision",
+        "patterns": ["should i hire", "is this a good hire", "hire candidate", "decision"],
+        "responses": ["As an AI, I can't make final decisions, but based on the ATS score of {score}, you can decide if they meet your criteria."]
+    },
+    {
+        "tag": "about_age",
+        "patterns": ["what is his age", "what is her age", "candidate age", "how old is the candidate", "tell me the age", "age"],
+        "responses": ["Based on the extracted Date of Birth, the candidate's age is calculated to be {age} years old."]
+    }
+]

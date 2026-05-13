@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-multipart
+pydantic
+pypdf
+spacy
+nltk
+python-docx
+google-genai
+python-dotenv

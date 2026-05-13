@@ -1,0 +1,29 @@
+// usecase.mmd
+flowchart LR
+    Candidate((Candidate))
+    Recruiter((Recruiter))
+    
+    subgraph System[ResumeProbe AI System]
+        Upload(Upload Resume)
+        ATS(Ask about ATS Score)
+        Support(Seek Emotional Support)
+        JD(Provide Job Description)
+        GenQ(Generate Interview Questions)
+        Rec(Request Hiring Recommendation)
+        View(View Extracted Skills)
+        Parse(Parse Document)
+        Calc(Calculate Match)
+    end
+    
+    Candidate --> Upload
+    Candidate --> ATS
+    Candidate --> Support
+    Candidate --> JD
+    
+    Recruiter --> Upload
+    Recruiter --> GenQ
+    Recruiter --> Rec
+    Recruiter --> View
+    
+    Upload -.->|includes| Parse
+    ATS -.->|includes| Calc

@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+node_modules/
+*.db
+uploads/*
+!uploads/.gitkeep
+*.log
+.vscode/
+.idea/
+*.pptx
+*.docx
+*.pdf
+*.png

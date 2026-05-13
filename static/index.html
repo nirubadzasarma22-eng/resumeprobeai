@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResumeProbe AI – Intelligent Recruitment Assistant</title>
+    <meta name="description" content="Upload resumes and let ResumeProbe AI screen, score and interview candidates.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        /* ── Multi-CV Grid Overrides ── */
+        .candidates-section {
+            padding: 2rem;
+            min-height: calc(100vh - 64px);
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .candidates-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .candidates-header h2 { margin: 0; font-size: 1.4rem; }
+        .chat-all-btn {
+            display: flex; align-items: center; gap: 0.5rem;
+            padding: 0.7rem 1.4rem;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: #fff; border: none; border-radius: 10px;
+            font-size: 0.9rem; font-weight: 700; cursor: pointer;
+            box-shadow: 0 0 20px rgba(99,102,241,0.3);
+            transition: all 0.2s;
+        }
+        .chat-all-btn:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(99,102,241,0.5); }
+
+        .candidates-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+            gap: 1.2rem;
+        }
+        .cand-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .cand-card::before {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(135deg, transparent 60%, rgba(99,102,241,0.05));
+            pointer-events: none;
+        }
+        .cand-card:hover { border-color: #6366f1; transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,0,0.2); }
+        .cand-card-top { display: flex; align-items: center; gap: 0.9rem; margin-bottom: 1rem; }
+        .cand-avatar { width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--border); background: #fff; flex-shrink: 0; }
+        .cand-name { font-weight: 700; font-size: 1rem; }
+        .cand-age { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+        .cand-ats { display: flex; align-items: center; justify-content: space-between; padding-top: 0.8rem; border-top: 1px solid var(--border); margin-bottom: 0.8rem; }
+        .ats-label { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
+        .ats-score-val { font-size: 1.4rem; font-weight: 800; }
+        .cand-skills { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 1rem; }
+        .cand-skill { font-size: 0.68rem; padding: 2px 8px; background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: 999px; color: var(--text-secondary); }
+        .cand-card-actions { display: flex; gap: 0.6rem; margin-top: 0.5rem; }
+        .btn-details, .btn-interview {
+            flex: 1; padding: 0.5rem; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: none; display: flex; align-items: center; justify-content: center; gap: 0.4rem; transition: all 0.15s;
+        }
+        .btn-details { background: var(--bg-tertiary); color: var(--text-secondary); }
+        .btn-details:hover { background: var(--border); color: var(--text-primary); }
+        .btn-interview { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; }
+        .btn-interview:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        /* ── Detail Sidebar ── */
+        .detail-overlay {
+            display: none; position: fixed; inset: 0; z-index: 200;
+            background: rgba(0,0,0,0.55); backdrop-filter: blur(4px);
+        }
+        .detail-overlay.open { display: flex; align-items: center; justify-content: flex-end; }
+        .detail-sidebar {
+            width: min(500px, 100vw);
+            height: 100%;
+            background: var(--bg-secondary);
+            border-left: 1px solid var(--border);
+            overflow-y: auto;
+            animation: slideInRight 0.25s ease;
+            display: flex; flex-direction: column;
+        }
+        @keyframes slideInRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        .detail-sidebar-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 1.2rem 1.5rem; border-bottom: 1px solid var(--border);
+            position: sticky; top: 0; background: var(--bg-secondary); z-index: 1;
+        }
+        .detail-sidebar-header h3 { margin: 0; font-size: 1rem; }
+        .close-detail { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.1rem; padding: 4px; }
+        .detail-body { padding: 1.5rem; flex: 1; }
+        .detail-section { margin-bottom: 1.5rem; }
+        .detail-section-title { font-size: 0.7rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.4rem; }
+
+        /* ── Chat Overlay ── */
+        .chat-overlay {
+            display: none; position: fixed; inset: 0; z-index: 300;
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(6px);
+        }
+        .chat-overlay.open { display: flex; align-items: stretch; justify-content: flex-end; }
+        .chat-window {
+            width: min(520px, 100vw);
+            background: var(--bg-secondary);
+            border-left: 1px solid var(--border);
+            display: flex; flex-direction: column;
+            animation: slideInRight 0.25s ease;
+        }
+        .chat-window-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 1rem 1.2rem; border-bottom: 1px solid var(--border);
+            background: var(--bg-primary); position: sticky; top: 0;
+        }
+        .chat-window-context {
+            display: flex; align-items: center; gap: 0.8rem; min-width: 0;
+        }
+        .chat-avatar-stack { display: flex; }
+        .avatar-stack-img {
+            width: 36px; height: 36px; border-radius: 50%;
+            border: 2px solid var(--bg-primary); background: #fff;
+            margin-left: -10px;
+        }
+        .avatar-stack-img:first-child { margin-left: 0; }
+        .avatar-stack-more {
+            width: 36px; height: 36px; border-radius: 50%;
+            background: var(--bg-tertiary); border: 2px solid var(--bg-primary);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.65rem; font-weight: 700; color: var(--text-muted);
+            margin-left: -10px;
+        }
+        .chat-context-info { min-width: 0; }
+        .chat-context-title { font-size: 0.9rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .chat-context-sub { font-size: 0.68rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 1px; }
+        .close-chat-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.1rem; padding: 6px; flex-shrink: 0; }
+
+        .chat-quick-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); }
+        .chat-pill {
+            padding: 0.3rem 0.8rem; background: var(--bg-tertiary); border: 1px solid var(--border);
+            border-radius: 999px; font-size: 0.72rem; font-weight: 600; cursor: pointer;
+            color: var(--text-secondary); display: flex; align-items: center; gap: 0.3rem; transition: all 0.15s;
+        }
+        .chat-pill:hover { border-color: #6366f1; color: #818cf8; }
+
+        .chat-messages-area {
+            flex: 1; overflow-y: auto; padding: 1rem;
+            display: flex; flex-direction: column; gap: 0.75rem;
+        }
+        .chat-input-area {
+            padding: 0.85rem 1rem; border-top: 1px solid var(--border); background: var(--bg-primary);
+        }
+        .voice-wave {
+            display: flex; align-items: center; justify-content: center; gap: 3px;
+            height: 28px; margin-bottom: 0.6rem;
+        }
+        .voice-bar {
+            width: 3px; height: 8px; background: #6366f1; border-radius: 999px;
+            animation: wave 0.6s ease-in-out infinite;
+        }
+        .voice-bar:nth-child(1) { animation-delay: 0s; }
+        .voice-bar:nth-child(2) { animation-delay: 0.08s; }
+        .voice-bar:nth-child(3) { animation-delay: 0.16s; }
+        .voice-bar:nth-child(4) { animation-delay: 0.24s; }
+        .voice-bar:nth-child(5) { animation-delay: 0.32s; }
+        .voice-bar:nth-child(6) { animation-delay: 0.40s; }
+        .voice-bar:nth-child(7) { animation-delay: 0.48s; }
+        .voice-bar:nth-child(8) { animation-delay: 0.56s; }
+        @keyframes wave {
+            0%, 100% { height: 6px; } 50% { height: 22px; }
+        }
+        .voice-label { font-size: 0.7rem; color: #6366f1; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-left: 8px; }
+
+        .chat-input-row { display: flex; align-items: center; gap: 0.5rem; }
+        .chat-input-field {
+            flex: 1; padding: 0.65rem 1rem; background: var(--bg-secondary);
+            border: 1px solid var(--border); border-radius: 999px; outline: none;
+            font-size: 0.9rem; font-family: inherit; color: var(--text-primary);
+            transition: border-color 0.2s;
+        }
+        .chat-input-field:focus { border-color: #6366f1; }
+        .chat-send-btn, .chat-mic-btn {
+            width: 40px; height: 40px; border-radius: 50%; border: none; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 0.9rem;
+            transition: all 0.2s; flex-shrink: 0;
+        }
+        .chat-mic-btn { background: var(--bg-tertiary); color: var(--text-muted); }
+        .chat-mic-btn:hover { color: #6366f1; }
+        .chat-mic-btn.active { background: rgba(99,102,241,0.2); color: #6366f1; }
+        .chat-send-btn { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; }
+        .chat-send-btn:hover { transform: scale(1.05); box-shadow: 0 0 15px rgba(99,102,241,0.4); }
+        .chat-send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+        /* message bubbles in overlay chat */
+        .cmsg { display: flex; gap: 0.6rem; animation: fadeUp 0.2s ease; }
+        .cmsg.user { flex-direction: row-reverse; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .cmsg-icon {
+            width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 0.75rem; flex-shrink: 0; margin-top: 2px;
+        }
+        .cmsg-icon.bot { background: var(--bg-tertiary); border: 1px solid var(--border); color: var(--text-muted); }
+        .cmsg-icon.user { background: #6366f1; color: #fff; }
+        .cmsg-bubble {
+            max-width: 82%; padding: 0.6rem 0.9rem; border-radius: 14px; font-size: 0.87rem; line-height: 1.55;
+        }
+        .cmsg-bubble.bot { background: var(--bg-tertiary); border: 1px solid var(--border); color: var(--text-primary); border-top-left-radius: 4px; }
+        .cmsg-bubble.user { background: #6366f1; color: #fff; border-top-right-radius: 4px; }
+        .cmsg-bubble.live { background: rgba(99,102,241,0.15); border: 1px solid rgba(99,102,241,0.3); color: #818cf8; font-style: italic; }
+        .typing-dots { display: flex; gap: 4px; padding: 4px 0; }
+        .typing-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); animation: bounce 1s infinite; }
+        .typing-dots span:nth-child(2) { animation-delay: 0.18s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.36s; }
+        @keyframes bounce { 0%,80%,100% { transform: translateY(0); } 40% { transform: translateY(-6px); } }
+    </style>
+</head>
+
+<body>
+    <!-- ── Navigation ─────────────────────────────────────────── -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-brand">
+            <div class="nav-logo"><i class="fas fa-brain"></i></div>
+            <span>ResumeProbe <span class="brand-ai">AI</span></span>
+        </div>
+        <div class="nav-actions">
+            <button id="newAnalysisBtn" class="btn-ghost" style="display:none;">
+                <i class="fas fa-plus"></i> New Upload
+            </button>
+            <button id="themeToggle" class="btn-icon" title="Toggle theme">
+                <i class="fas fa-moon"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ── Upload Screen ──────────────────────────────────────── -->
+    <section id="uploadSection" class="upload-screen">
+        <div class="hero-glow"></div>
+        <div class="upload-container">
+            <div class="hero-text">
+                <h1>Intelligent Resume<br><span class="gradient-text">Screening Platform</span></h1>
+                <p class="hero-sub">Upload multiple CVs and let our AI rank candidates, calculate ATS scores, and conduct smart voice interviews — all at once.</p>
+            </div>
+
+            <div class="upload-card" id="uploadCard">
+                <div class="card-header-label"><i class="fas fa-file-user"></i> Multi-Resume Analysis</div>
+
+                <label class="field-label">Job Description <span class="optional">(optional — for JD match scoring)</span></label>
+                <textarea id="jobDescription" class="jd-textarea" rows="3" placeholder="Paste the job description here to get a match score…"></textarea>
+
+                <label class="field-label" style="margin-top:1rem;">Resume Files</label>
+                <div class="drop-zone" id="dropZone">
+                    <input type="file" id="resumeFile" class="file-input" accept=".pdf,.doc,.docx,.txt" multiple>
+                    <div class="drop-content" id="dropContent">
+                        <div class="drop-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+                        <p class="drop-title">Drop multiple resumes here</p>
+                        <p class="drop-sub">or click to browse · PDF, DOCX, TXT</p>
+                    </div>
+                    <div class="drop-selected hidden" id="dropSelected">
+                        <i class="fas fa-file-check text-green"></i>
+                        <span id="fileNameDisplay"></span>
+                    </div>
+                </div>
+
+                <button id="analyzeBtn" class="btn-primary full-width" type="button">
+                    <span id="analyzeBtnText"><i class="fas fa-magnifying-glass-chart"></i> Analyse All Resumes</span>
+                    <span id="analyzeBtnLoading" class="hidden"><span class="spinner"></span> Analysing…</span>
+                </button>
+
+                <div class="upload-features">
+                    <span><i class="fas fa-shield-check"></i> ATS Scoring</span>
+                    <span><i class="fas fa-microphone"></i> Voice Chat</span>
+                    <span><i class="fas fa-bolt"></i> Instant Results</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── Candidates Grid Screen ─────────────────────────────── -->
+    <section id="candidatesSection" class="hidden">
+        <div class="candidates-section">
+            <div class="candidates-header">
+                <div>
+                    <h2>Candidate Screening Results <span id="candidateCount" style="font-size:0.85rem; background:var(--bg-tertiary); padding:2px 10px; border-radius:999px; color:var(--text-muted); font-weight:600;"></span></h2>
+                    <p style="margin-top:4px; font-size:0.82rem; color:var(--text-muted);">Click on a card to view full details · use "Chat All" to ask questions about all candidates at once.</p>
+                </div>
+                <button id="chatAllBtn" class="chat-all-btn">
+                    <i class="fas fa-comments"></i> Chat with All CVs
+                </button>
+            </div>
+            <div id="candidatesGrid" class="candidates-grid"></div>
+            <div style="text-align:center; margin-top:2.5rem;">
+                <button class="btn-ghost" id="backToUploadBtn"><i class="fas fa-arrow-left"></i> Upload More</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── Candidate Detail Sidebar ───────────────────────────── -->
+    <div class="detail-overlay" id="detailOverlay">
+        <div class="detail-sidebar" id="detailSidebar">
+            <div class="detail-sidebar-header">
+                <h3 id="detailCandidateName">Candidate Details</h3>
+                <button class="close-detail" id="closeDetailBtn"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="detail-body" id="detailBody"><!-- populated by JS --></div>
+        </div>
+    </div>
+
+    <!-- ── Chat Overlay ───────────────────────────────────────── -->
+    <div class="chat-overlay" id="chatOverlay">
+        <div class="chat-window">
+            <div class="chat-window-header">
+                <div class="chat-window-context">
+                    <div class="chat-avatar-stack" id="chatAvatarStack"></div>
+                    <div class="chat-context-info">
+                        <div class="chat-context-title" id="chatContextTitle">AI Interviewer</div>
+                        <div class="chat-context-sub" id="chatContextSub">Candidate Interview</div>
+                    </div>
+                </div>
+                <button class="close-chat-btn" id="closeChatBtn"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="chat-quick-pills" id="chatQuickPills">
+                <button class="chat-pill" data-msg="What are this candidate's top skills?"><i class="fas fa-code"></i> Skills</button>
+                <button class="chat-pill" data-msg="What is the ATS score?"><i class="fas fa-gauge-high"></i> ATS Score</button>
+                <button class="chat-pill" data-msg="Generate interview questions"><i class="fas fa-list-question"></i> Interview Qs</button>
+                <button class="chat-pill" data-msg="Conduct a technical quiz based on the CV. Ask one question at a time."><i class="fas fa-brain"></i> Quiz</button>
+                <button class="chat-pill" data-msg="Compare all candidates and rank them"><i class="fas fa-ranking-star"></i> Rank All</button>
+                <button class="chat-pill" data-msg="Should I hire this candidate?"><i class="fas fa-user-check"></i> Decision</button>
+            </div>
+            <div class="chat-messages-area" id="chatMessagesArea"></div>
+            <div class="chat-input-area">
+                <div id="voiceWave" style="display:none;" class="voice-wave">
+                    <div class="voice-bar"></div>
+                    <div class="voice-bar"></div>
+                    <div class="voice-bar"></div>
+                    <div class="voice-bar"></div>
+                    <div class="voice-bar"></div>
+                    <div class="voice-bar"></div>
+                    <div class="voice-bar"></div>
+                    <div class="voice-bar"></div>
+                    <span class="voice-label">Listening…</span>
+                </div>
+                <div class="chat-input-row">
+                    <input type="text" id="chatInput" class="chat-input-field" placeholder="Type or speak to analyse CVs…" autocomplete="off">
+                    <button class="chat-mic-btn" id="micBtn" title="Voice Input"><i class="fas fa-microphone"></i></button>
+                    <button class="chat-send-btn" id="sendBtn" title="Send"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+// arch.mmd
+graph TD
+    A[User / Recruiter] -->|Upload CV / Chat| B[Frontend UI]
+    B -->|REST API| C[FastAPI Backend]
+    
+    C --> D{Document Processor}
+    D -->|PyMuPDF| E[Text Extractor]
+    E --> F[spaCy NLP Engine]
+    F -->|Extracted Skills| G[(Local SQLite DB)]
+    
+    C --> H{Chat Router}
+    H -->|Context Injection| I[Google Gemini API]
+    G -.->|History| I
+    
+    I -->|Generated Answer| C
+    C -->|JSON| B

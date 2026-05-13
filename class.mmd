@@ -1,0 +1,30 @@
+// class.mmd
+classDiagram
+    class ChatMessage {
+        +String role
+        +String content
+    }
+    class ChatRequest {
+        +String message
+        +List~ChatMessage~ history
+        +Dict resume_data
+        +String job_description
+    }
+    class DocumentProcessor {
+        +extract_text(file_path) String
+        +parse_resume(text) Dict
+    }
+    class ChatEngine {
+        +detect_intent(message) String
+        +build_chat_response(intent) String
+        +generate_interview_questions() List
+    }
+    class Database {
+        +init_db()
+        +save_chat_log()
+        +get_learned_facts()
+    }
+    
+    ChatRequest --> ChatMessage : Contains
+    ChatEngine --> Database : Reads/Writes
+    DocumentProcessor --> ChatEngine : Provides Data

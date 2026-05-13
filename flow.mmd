@@ -1,0 +1,11 @@
+// flow.mmd
+flowchart TD
+    Start([User Logs In]) --> Upload[Upload Resume PDF]
+    Upload --> Extract[Extract Text via PyMuPDF]
+    Extract --> NLP[Parse Entities via spaCy]
+    NLP --> Store[Store Skills in Database]
+    Store --> Prompt[User asks 'What is ATS Score?']
+    Prompt --> Calc[Calculate JD Match Score]
+    Calc --> LLM[Inject Score to Gemini API]
+    LLM --> Response[Return Human-like Answer]
+    Response --> End([Chat Continues])
